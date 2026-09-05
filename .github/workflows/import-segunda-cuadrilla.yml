@@ -1,0 +1,54 @@
+name: Importar Segunda Cuadrilla
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/import-segunda-cuadrilla.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  importar:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout del repositorio destino
+        uses: actions/checkout@v4
+
+      - name: Copiar landing completa
+        shell: bash
+        run: |
+          set -euo pipefail
+          git clone --quiet https://github.com/JPmunozzz/Segunda_Cuadrilla.git /tmp/segunda-cuadrilla
+          cd /tmp/segunda-cuadrilla
+          git checkout --quiet 956755787eefa7431b08c5302c0a13aa01864b4d
+
+          cd "$GITHUB_WORKSPACE"
+          rm -rf assets index.html styles.css script.js vercel.json
+          cp -a /tmp/segunda-cuadrilla/assets ./assets
+          cp /tmp/segunda-cuadrilla/index.html ./index.html
+          cp /tmp/segunda-cuadrilla/styles.css ./styles.css
+          cp /tmp/segunda-cuadrilla/script.js ./script.js
+
+          cat > vercel.json <<'EOF'
+          {
+            "cleanUrls": true,
+            "trailingSlash": false
+          }
+          EOF
+
+      - name: Guardar archivos en tu GitHub
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add assets index.html styles.css script.js vercel.json
+          if git diff --cached --quiet; then
+            echo "No hay cambios que guardar."
+            exit 0
+          fi
+          git commit -m "Subir landing Segunda Cuadrilla"
+          git push origin main
